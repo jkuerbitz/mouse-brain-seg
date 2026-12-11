@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mouse-brain-seg"
+version = "0.1.0"
+description = "Automated 32x cerebellum and 10x whole-brain sagittal segmentation exporting editable ImageJ ROIs."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "pillow>=10.0",
+    "scikit-image>=0.22",
+    "shapely>=2.0.5",
+    "roifile>=2024.1",
+    "tifffile>=2023.7",
+    "opencv-python-headless>=4.8",
+    "torch>=2.1",
+    "bioio>=1.0",
+    "bioio-czi>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+brainseg-cerebellum = "mouse_brain_seg.cerebellum.cli:main"
+brainseg-wholebrain = "mouse_brain_seg.wholebrain.cli:main"
+brainseg-models = "mouse_brain_seg.models:cli_main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
