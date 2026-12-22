@@ -9,6 +9,15 @@ import roifile
 
 from mouse_brain_seg.cerebellum.imagej_roi import masks_to_roi_zip
 from mouse_brain_seg.cerebellum.models_arch import LAYER_CLASSES, OUTPUT_LOBULES
+from mouse_brain_seg.io import COUNTERSTAIN, MarkerParseFailure, antigen_for_channel
+
+
+def test_direct_channel_name_antigen_detection() -> None:
+    no_fname = MarkerParseFailure(token=None, reason="no marker segment")
+    assert antigen_for_channel("DAPI", no_fname) == COUNTERSTAIN
+    assert antigen_for_channel("CB", no_fname) == "calbindin"
+    assert antigen_for_channel("Calbindin", no_fname) == "calbindin"
+    assert antigen_for_channel("FITC", no_fname) is None
 
 
 def test_masks_to_roi_zip_round_trip_polygons_and_lines(tmp_path: Path) -> None:

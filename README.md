@@ -94,8 +94,8 @@ brainseg-wholebrain -i path/to/study -o outputs/study_wb --recursive --glob "*10
 
 ### Inputs
 
-* **Formats:** Zeiss `.czi` (preferred — reads channel names and native `µm/px` automatically from acquisition metadata), `.tif`/`.tiff`, a directory of images, or a `.txt` file containing one image path per line.
-* **Channel:** DAPI (auto-detected by metadata name; override with `--dapi-channel` if needed, or `--channel-names "DAPI,Cy3"` for unlabelled TIFFs).
+* **Formats:** Zeiss `.czi` or OME-TIFF (preferred — both store channel names and native `µm/px` in metadata, so you **do not** need `--channel-names` or `--um-per-px`), plain `.tif`/`.tiff`, a directory of images, or a `.txt` file containing one image path per line.
+* **Channel:** Uses **DAPI** only (auto-detected from metadata; all co-stains such as Calbindin, Foxp2, Parvalbumin, etc. are safely ignored). Override with `--dapi-channel` only if your file uses a non-standard DAPI name. For **plain/unlabelled TIFFs** without channel metadata, pass `--channel-names` in exact TIFF stack order (e.g., `"DAPI,FITC,Cy3"`).
 * **Magnification:** Trained on ~10x sagittal sections (~`0.9–1.3 µm/px` native pixel size).
 
 ### Parameters
@@ -109,8 +109,8 @@ brainseg-wholebrain -i path/to/study -o outputs/study_wb --recursive --glob "*10
 | `--recursive` | off | Search subdirectories when `--input` is a directory. |
 | `--limit` | `0` (all) | Process at most `N` files (useful for a quick test). |
 | `--dapi-channel` | auto | Explicit DAPI channel name if metadata uses a non-standard label. |
-| `--channel-names` | none | Comma-separated channel names for unlabelled TIFFs (e.g., `"DAPI,FITC"`). |
-| `--um-per-px` | metadata | Native pixel size override (only used if a TIFF lacks pixel-size metadata). |
+| `--channel-names` | metadata | **Plain/unlabelled TIFFs only** (not needed for `.czi` or OME-TIFFs, where metadata is read automatically). Comma-separated names in exact TIFF stack order (e.g., `"DAPI,FITC"`). |
+| `--um-per-px` | metadata | Native pixel size override (**plain TIFFs only**; `.czi` and OME-TIFFs read this from metadata). |
 | `--global-weight` | `0.50` | Fusion weight for the Stage 2 whole-section landmark model (`0.0–1.0`). |
 | `--min-piece-um2` | `20000` | Drop isolated island fragments smaller than this area (`µm²`). |
 | `--no-qa` | off | Skip writing `_qa.jpg` quick-look images. |
@@ -143,13 +143,16 @@ On unseen held-out test sections (16 sections across 4 unseen animals):
 
 Segments sagittal 32x mouse cerebellum sections into layer × lobule polygons (`MCL`, `PCL`, `GCL`, `WM`, `DCN` across vermis lobules I–X or hemisphere lobules) plus axial, PCL, and fissure morphometric lines.
 
-### ⚠️ Important: Verifying the Calbindin Channel on Multi-Channel CZIs
+### ⚠️ Important: Channels & Multi-Stain Sections (32x Cerebellum)
 
-Always verify which fluorophore channel carries **Calbindin (CB)** before running a batch:
+The cerebellum model uses **DAPI** + optional **Calbindin (CB)** and ignores all other channels (e.g., Foxp2, Parvalbumin, etc.):
 
-* Standard 2- or 3-channel CZIs with `CB` in the filename or channel metadata: auto-detection identifies Calbindin automatically.
-* **4-channel CZIs with generic fluorophore names (`DAPI`, `FITC`, `Cy3`, `Cy5`):** Specify the exact Calbindin fluorophore channel explicitly (e.g. **`--cb-channel FITC`** when Calbindin is on FITC). **Never** pass an experimental or genotype-dependent marker channel as Calbindin, as doing so will bias segmentation.
-* If a section has **no Calbindin stain**, pass **`--dapi-only`** (the model is trained to run in both DAPI+CB and DAPI-only modes).
+* **`.czi` and OME-TIFF files:** Channel names and pixel size are read automatically from metadata — **do not pass `--channel-names`**.
+* **Selecting Calbindin (`--cb-channel`):** If your file uses generic fluorophore names (`DAPI`, `FITC`, `Cy3`, `Cy5`) and does not encode `CB-<color>` in the filename, pass the exact fluorophore channel name for Calbindin—e.g. **`--cb-channel FITC`** (just the metadata channel name, not `CB-FITC`).
+* **Sections with other stains (e.g., Foxp2, Parvalbumin):**
+  * If **Calbindin is also present**, point `--cb-channel` to the Calbindin fluorophore; other channels are ignored.
+  * If **no Calbindin stain is present**, pass **`--dapi-only`** (the model was trained specifically to support DAPI-only mode). **Never** pass a non-Calbindin stain or genotype-dependent marker as `--cb-channel`.
+* **Plain/unlabelled TIFFs only:** If a `.tif` lacks channel metadata, pass `--channel-names` in the exact stack order of the file (e.g. `--channel-names "DAPI,CB"` or `--channel-names "DAPI,FITC,Cy3" --cb-channel FITC`).
 
 ### Quick Start
 
@@ -173,11 +176,11 @@ brainseg-cerebellum -i path/to/section.czi -o outputs/cbm_seeded --cb-channel FI
 | :--- | :--- | :--- |
 | `-i`, `--input` | *(required)* | Input 32x `.czi`/`.tif` file, folder, or `.txt` list of paths. |
 | `-o`, `--out-dir` | *(required)* | Output directory (created automatically). |
-| `--cb-channel` | auto | Explicit Calbindin channel name (e.g., `FITC` or `Cy3`). |
-| `--dapi-channel` | auto | Explicit DAPI channel name. |
-| `--dapi-only` | off | Ignore Calbindin and run in DAPI-only mode. |
-| `--channel-names` | none | Comma-separated channel names for unlabelled TIFFs (e.g., `"DAPI,CB"`). |
-| `--um-per-px` | metadata | Native pixel size override (only used if a TIFF lacks pixel-size metadata). |
+| `--cb-channel` | auto | Exact channel name carrying Calbindin in the file metadata (e.g., `FITC` or `Cy3`, not `CB-FITC`). |
+| `--dapi-channel` | auto | Explicit DAPI channel name if metadata uses a non-standard label. |
+| `--dapi-only` | off | Ignore Calbindin and run in DAPI-only mode (use when sections have no Calbindin stain). |
+| `--channel-names` | metadata | **Plain/unlabelled TIFFs only** (not needed for `.czi` or OME-TIFFs). Comma-separated names in exact TIFF stack order (e.g., `"DAPI,CB"`). |
+| `--um-per-px` | metadata | Native pixel size override (**plain TIFFs only**; `.czi` and OME-TIFFs read this from metadata). |
 | `--regime` | `auto` | Force `vermis` or `hemisphere` lobule naming instead of auto-detecting. |
 | `--seed-rois` | none | Human seed ROI `.zip` (or folder of `.zip`s matching image stems) to lock verbatim and guide completion of remaining layers/lobules. |
 | `--simplify-px` | `4.5` | Shared-boundary polygon simplification tolerance in 2× pixels (larger = fewer vertices to edit; default `4.5` ≈ `12.8 µm`, keeping adjacent layers gap-free). |

@@ -113,8 +113,11 @@ def parse_marker_segment(segment: str) -> ParsedMarkers | MarkerParseFailure:
 def antigen_for_channel(
     channel_name: str, parsed: ParsedMarkers | MarkerParseFailure
 ) -> str | None:
-    if channel_name.strip().upper() == COUNTERSTAIN_FLUOROPHORE:
+    norm = channel_name.strip()
+    if norm.upper() == COUNTERSTAIN_FLUOROPHORE:
         return COUNTERSTAIN
+    if norm.lower() in {"cb", "calbindin"}:
+        return "calbindin"
     if isinstance(parsed, MarkerParseFailure):
         return None
     return parsed.antigen_by_fluorophore.get(channel_name)
